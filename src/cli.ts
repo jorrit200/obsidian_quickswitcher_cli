@@ -112,11 +112,15 @@ function displayTitle(r: Result): string {
   return r.level != null ? `${r.title} (H${r.level})` : r.title;
 }
 
+const MAX_TITLE_WIDTH = 48;
+
 /** One aligned line per result: index, type, title, note (or path). */
 export function formatResults(results: Result[], color = false): string {
   if (results.length === 0) return "";
   const rows = results.map((r) => [String(r.index), typeLabel(r.type), displayTitle(r), r.note || r.path]);
   const widths = [0, 1, 2].map((c) => Math.max(...rows.map((row) => row[c]!.length)));
+  // Don't let one very long title push every row's note far right; longer titles just overflow.
+  widths[2] = Math.min(widths[2]!, MAX_TITLE_WIDTH);
   const paint = (code: string, s: string) => (color && s ? `\x1b[${code}m${s}\x1b[0m` : s);
   return (
     rows

@@ -94,6 +94,18 @@ test("formatResults pads wide indexes", () => {
   assert.equal(lines[10], "10  file  Fleeting  Templates/");
 });
 
+test("formatResults caps the title column; long titles overflow without truncation", () => {
+  const long = "x".repeat(60);
+  const lines = formatResults([
+    { ...RESULTS[0]!, title: long },
+    { ...RESULTS[0]!, index: 1, title: "short" },
+  ])
+    .trimEnd()
+    .split("\n");
+  assert.equal(lines[0], `0  file  ${long}  Templates/`);
+  assert.equal(lines[1], `1  file  ${"short".padEnd(48)}  Templates/`);
+});
+
 test("formatOpened", () => {
   assert.equal(formatOpened(RESULTS[1]!), "opened heading fleeting notes (H1)  Home.md\n");
   assert.equal(formatOpened(RESULTS[2]!), "opened command QuickAdd: Fleeting\n");
