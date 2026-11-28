@@ -8,6 +8,8 @@ export type FakeOptions = {
   plugin?: "enabled" | "disabled" | "missing";
   /** Suggestions for a given input value. Default: none (the core switcher's [null] placeholder). */
   suggest?: (input: string) => FakeSuggestion[];
+  /** Make renderSuggestion throw for this title (like QS++ does for a file whose parent is null). */
+  renderThrowsFor?: string;
 };
 
 export class FakeObsidian {
@@ -49,8 +51,11 @@ export class FakeObsidian {
               item: s.level != null ? { level: s.level } : undefined,
             },
         );
+        // Like Obsidian's chooser: render every suggestion after setting the values.
+        for (const v of this.chooser.values) if (v) this.renderSuggestion(v, new FakeElement());
       }
       renderSuggestion(v: NonNullable<FakeSuggestion>, el: FakeElement) {
+        if (v.title === opts.renderThrowsFor) throw new TypeError("Cannot read properties of null (reading 'isRoot')");
         el.parts[".suggestion-title"] = v.title;
         if (v.note) el.parts[".suggestion-note"] = v.note;
         el.textContent = v.title + (v.note ?? "");

@@ -49,6 +49,26 @@ test("results carry index, type, title, note, path, level", async () => {
   ]);
 });
 
+test("a suggestion QS++ fails to render doesn't break the query", async () => {
+  const fake = new FakeObsidian({ suggest: fleetSuggestions, renderThrowsFor: "sdfs" });
+  const out = JSON.parse(await fake.eval(bridgeCode({ action: "query", query: "fleet", limit: 50 })));
+  assert.equal(out.results.length, 3);
+  assert.deepEqual(out.results[2], { index: 2, type: "file", title: "sdfs", note: "", path: "Fleeting/sdfs.md", level: null });
+});
+
+test("an error before suggestions are set propagates (no stale results)", async () => {
+  let fail = false;
+  const fake = new FakeObsidian({
+    suggest: (input) => {
+      if (fail) throw new Error("getSuggestions failed");
+      return fleetSuggestions(input);
+    },
+  });
+  await fake.eval(bridgeCode({ action: "query", query: "fleet", limit: 50 }));
+  fail = true;
+  await assert.rejects(fake.eval(bridgeCode({ action: "query", query: "fleet", limit: 50 })), /getSuggestions failed/);
+});
+
 test("limit truncates results", async () => {
   const fake = new FakeObsidian({ suggest: fleetSuggestions });
   const out = JSON.parse(await fake.eval(bridgeCode({ action: "query", query: "fleet", limit: 2 })));

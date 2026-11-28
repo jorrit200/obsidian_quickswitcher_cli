@@ -52,9 +52,17 @@ const BRIDGE = String.raw`
 
   const modal = state.modal;
   modal.inputEl.value = QUERY;
-  modal.updateSuggestions();
-  // Headings mode debounces its suggestions (250 ms); flush it.
-  modal.exMode.debouncedGetSuggestions?.run?.();
+  const before = modal.chooser.values;
+  try {
+    modal.updateSuggestions();
+    // Headings mode debounces its suggestions (250 ms); flush it.
+    modal.exMode.debouncedGetSuggestions?.run?.();
+  } catch (e) {
+    // QS++ can throw while rendering a suggestion into the (hidden) list, after the values were set, e.g.
+    // for a recent file outside the vault whose parent is null. Only rethrow if no new values were set,
+    // so a previous query's values are never returned.
+    if (modal.chooser.values === before) throw e;
+  }
   // With no matches the core switcher leaves a null "create new note" placeholder: not a result.
   const values = (modal.chooser.values || []).filter(Boolean);
 
