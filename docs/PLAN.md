@@ -6,7 +6,7 @@ Run [Quick Switcher++](https://github.com/darlal/obsidian-switcher-plus) queries
 
 One TypeScript package that is both:
 
-- **a library** (`import { query, open } from "obsidian-quickswitcher-cli"`), used by the Vicinae extension `~/vicinae-extensions/obsidian-switcher` in-process with no subprocess per query;
+- **a library** (`import { query, open } from "obsidian-quickswitcher-cli"`), used by the Vicinae extension `~/projects/vicinae-extensions/obsidian-switcher` in-process with no subprocess per query;
 - **a CLI** `qsp` (`bin` entry in `package.json`), run with Node.
 
 Decision: TypeScript only. Node startup (~20 ms) is acceptable. If it ever isn't, `bun build --compile` or a Rust rewrite can come later. Both are non-goals now.
