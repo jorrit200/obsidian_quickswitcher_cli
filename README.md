@@ -20,7 +20,7 @@ await open("#roadmap", 1, { vault: "notes" });
 
 ## Requirements
 
-- Obsidian ≥1.12, running, with the CLI enabled (Settings → General → Command line interface).
+- Obsidian ≥1.12, running, with its command line interface enabled in the settings.
 - The Quick Switcher++ plugin installed **and enabled** in the vault.
 - Node ≥20.
 
