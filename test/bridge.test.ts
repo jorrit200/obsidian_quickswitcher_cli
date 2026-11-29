@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { bridgeCode } from "../src/bridge.ts";
-import { FakeObsidian, projectSuggestions } from "./fake-obsidian.ts";
+import { CORE_OPTIONS, FakeObsidian, projectSuggestions } from "./fake-obsidian.ts";
 
 const NASTY = [
   `it's "quoted"`,
@@ -116,4 +116,58 @@ test("open out of range chooses nothing", async () => {
   const out = JSON.parse(await fake.eval(bridgeCode({ action: "open", query: "#proj", index: 3 })));
   assert.deepEqual(out, { error: "INDEX_OUT_OF_RANGE", index: 3, count: 3 });
   assert.deepEqual(fake.chosen, []);
+});
+
+test("core switcher: queries a directly constructed core modal, without QS++", async () => {
+  const fake = new FakeObsidian({ plugin: "missing", suggest: projectSuggestions });
+  const out = JSON.parse(await fake.eval(bridgeCode({ switcher: "core", action: "query", query: "proj", limit: 50 })));
+  assert.equal(out.results.length, 3);
+  assert.deepEqual(out.results[0], { index: 0, type: "file", title: "Projects", note: "Templates/", path: "Templates/Projects.md", level: null });
+  assert.equal(fake.commandRuns, 0, "QS++ command never run");
+  assert.equal(fake.openCalls, 0, "modal never shown");
+  assert.deepEqual(fake.coreConstructed, [CORE_OPTIONS], "constructed with the core switcher's settings");
+});
+
+test("core switcher: modal is cached, and separate from the QS++ modal", async () => {
+  const fake = new FakeObsidian({ suggest: projectSuggestions });
+  await fake.eval(bridgeCode({ switcher: "core", action: "query", query: "a", limit: 50 }));
+  await fake.eval(bridgeCode({ action: "query", query: "b", limit: 50 }));
+  await fake.eval(bridgeCode({ switcher: "core", action: "query", query: "c", limit: 50 }));
+  assert.equal(fake.coreConstructed.length, 1);
+  assert.equal(fake.commandRuns, 1);
+  assert.deepEqual(fake.inputs, ["a", "b", "c"]);
+});
+
+test("core switcher: open chooses result n; out of range chooses nothing", async () => {
+  const fake = new FakeObsidian({ plugin: "disabled", suggest: projectSuggestions });
+  const out = JSON.parse(await fake.eval(bridgeCode({ switcher: "core", action: "open", query: "proj", index: 2 })));
+  assert.equal(out.result.title, "todo");
+  assert.deepEqual(fake.chosen, [{ title: "todo", key: "Enter" }]);
+  const miss = JSON.parse(await fake.eval(bridgeCode({ switcher: "core", action: "open", query: "zzqxjv", index: 0 })));
+  assert.deepEqual(miss, { error: "INDEX_OUT_OF_RANGE", index: 0, count: 0 });
+  assert.equal(fake.chosen.length, 1);
+});
+
+test("switcher placeholder: plus by default, inserted as a JSON literal", () => {
+  assert.match(bridgeCode({ action: "query", query: "x", limit: 1 }), /const SWITCHER = "plus";/);
+  assert.match(bridgeCode({ switcher: "core", action: "query", query: "__SWITCHER__", limit: 1 }), /const QUERY = "__SWITCHER__";\n\s*const INDEX = 0;[\s\S]*const SWITCHER = "core";/);
+});
+
+test("core switcher: nested file titles are split into name and folder note, like QS++", async () => {
+  const fake = new FakeObsidian({
+    suggest: () => [
+      { type: "file", title: "Daily/2026-11-12", path: "Daily/2026-11-12.md" },
+      { type: "file", title: "a/b/c.d", path: "a/b/c.d.md" },
+      { type: "file", title: "Top", path: "Top.md" },
+      { type: "file", title: "Daily/pic.png", path: "Daily/pic.png" },
+      { type: "alias", title: "Nickname", note: "People/Someone", path: "People/Someone.md" },
+    ],
+  });
+  const out = JSON.parse(await fake.eval(bridgeCode({ switcher: "core", action: "query", query: "x", limit: 50 })));
+  assert.deepEqual(
+    out.results.map((r: { title: string; note: string }) => [r.title, r.note]),
+    [["2026-11-12", "Daily/"], ["c.d", "a/b/"], ["Top", ""], ["Daily/pic.png", ""], ["Nickname", "People/Someone"]],
+  );
+  const plus = JSON.parse(await fake.eval(bridgeCode({ action: "query", query: "x", limit: 50 })));
+  assert.equal(plus.results[0].title, "Daily/2026-11-12", "QS++ titles are left alone");
 });
