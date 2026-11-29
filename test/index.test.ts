@@ -11,6 +11,9 @@ import {
 } from "../src/index.ts";
 import { FakeObsidian, projectSuggestions, type FakeOptions } from "./fake-obsidian.ts";
 
+// Tests choose the switcher explicitly; don't let the developer's shell pick it.
+delete process.env.QSP_SWITCHER;
+
 /** Options whose transport is a fake Obsidian running the real bridge code. */
 function withFake(fakeOpts: FakeOptions = {}): { fake: FakeObsidian; opts: Options; vaults: string[] } {
   const fake = new FakeObsidian(fakeOpts);
@@ -121,4 +124,41 @@ test("built-in transport: bogus socket path falls back to the CLI, logged via th
   assert.equal(calls[0]![1], "eval");
   assert.equal(logs.length, 1);
   assert.match(logs[0]!, /socket unavailable \(ENOENT \/nonexistent\/qsp-test\.sock\), falling back to obsidian CLI/);
+});
+
+test("switcher: option, then $QSP_SWITCHER, then plus; invalid values are a RangeError", async () => {
+  const saved = process.env.QSP_SWITCHER;
+  const run = async (switcherOpt: Options["switcher"], env: string | undefined) => {
+    if (env === undefined) delete process.env.QSP_SWITCHER;
+    else process.env.QSP_SWITCHER = env;
+    const { opts, fake } = withFake({ plugin: "missing", suggest: projectSuggestions });
+    try {
+      await query("proj", switcherOpt === undefined ? opts : { ...opts, switcher: switcherOpt });
+      return fake.coreConstructed.length ? "core" : "plus";
+    } catch (e) {
+      return e instanceof QspNotInstalledError ? "plus" : e;
+    }
+  };
+  try {
+    assert.equal(await run(undefined, undefined), "plus");
+    assert.equal(await run(undefined, ""), "plus");
+    assert.equal(await run(undefined, "core"), "core");
+    assert.equal(await run("plus", "core"), "plus");
+    assert.equal(await run("core", "plus"), "core");
+    const badEnv = await run(undefined, "Core");
+    assert.ok(badEnv instanceof RangeError && /\$QSP_SWITCHER must be one of plus, core, got "Core"/.test(badEnv.message));
+    const badOpt = await run("nope" as Options["switcher"], undefined);
+    assert.ok(badOpt instanceof RangeError && /^switcher must be one of/.test(badOpt.message));
+  } finally {
+    if (saved === undefined) delete process.env.QSP_SWITCHER;
+    else process.env.QSP_SWITCHER = saved;
+  }
+});
+
+test("core switcher works without QS++ for query and open", async () => {
+  const { opts, fake } = withFake({ plugin: "missing", suggest: projectSuggestions });
+  const results = await query("proj", { ...opts, switcher: "core" });
+  assert.deepEqual(results.map((r) => r.title), ["Projects", "project status", "todo"]);
+  assert.equal((await open("proj", 2, { ...opts, switcher: "core" })).title, "todo");
+  assert.deepEqual(fake.chosen.map((c) => c.title), ["todo"]);
 });
