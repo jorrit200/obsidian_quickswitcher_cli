@@ -65,9 +65,9 @@ open(q: string, n?: number, opts?: Options): Promise<Result>
 
 | ID | Requirement | Importance | Target | Expected (first draft) | Measured by |
 |---|---|---|---|---|---|
-| NFR-1 | Query latency, library, in-process, warm | must | ≤ 10 ms median | ~2 ms | `npm run measure` (library, socket) |
-| NFR-2 | CLI end-to-end latency, `qsp <query>` | should | ≤ 50 ms median | ~30 ms (mostly Node startup) | `npm run measure` (cli process) |
-| NFR-3 | Latency when falling back to the `obsidian` command | nice-to-have | ≤ 300 ms | ~200 ms (Electron startup per call) | `npm run measure` (transport cli) |
+| NFR-1 | Query latency, library, in-process, warm | must | ≤ 10 ms median | 3–5 ms | `QSP_VAULT=<vault> npm run measure` |
+| NFR-2 | CLI end-to-end latency, `qsp <query>` | should | ≤ 50 ms median | 60–75 ms (Node startup alone is 40–50 ms) | `npm run measure` (cli process) |
+| NFR-3 | Latency when falling back to the `obsidian` command | nice-to-have | ≤ 300 ms | ~300 ms (Electron startup per call) | `npm run measure` (transport cli) |
 | NFR-4 | Runtime dependencies | should | none | none | `package.json` |
 | NFR-5 | Platforms | Linux: must; macOS, Windows: nice-to-have | Linux, macOS, Windows | Linux only verified | manual |
 | NFR-6 | Supported versions | must | Node ≥20; Obsidian ≥1.12 with CLI enabled; current QS++ | tested: Node 24, Obsidian 1.15.1, QS++ 6.2.0 | manual |
