@@ -1,6 +1,6 @@
 # obsidian-quickswitcher-cli (`qsp`)
 
-Run [Quick Switcher++](https://github.com/darlal/obsidian-switcher-plus) queries against a running [Obsidian](https://obsidian.md) instance from the terminal or from Node, and open the results. It uses Quick Switcher++'s own query syntax and ranking: `#` headings, `@` symbols, `>` commands, and so on. Without Quick Switcher++, `--switcher core` uses Obsidian's built-in Quick Switcher instead.
+Run [Quick Switcher++](https://github.com/darlal/obsidian-switcher-plus) queries against a running [Obsidian](https://obsidian.md) instance from the terminal or from Node, and open the results. It uses Quick Switcher++'s own query syntax and ranking: `#` headings, `@` symbols, `>` commands, and so on. Without Quick Switcher++, `--switcher core` uses Obsidian's built-in Quick Switcher instead. Though I highly recommand isntalling Quick Switcher++, instead of using that option. [darlal](https://github.com/darlal) did amazing work with this plugin!
 
 ```
 $ qsp --vault notes "#roadmap"
