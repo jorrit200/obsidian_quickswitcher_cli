@@ -33,6 +33,6 @@ qsp is useless in a vault without Quick Switcher++. The core switcher's matching
 1. [x] Fake Obsidian: separate the core modal from a QS++ subclass that has `exMode`
 2. [x] Bridge: `core` switcher
 3. [x] Library: `switcher` option and `$QSP_SWITCHER`
-4. [ ] CLI: `--switcher` flag, and a hint in the QS++-missing message
+4. [x] CLI: `--switcher` flag, and a hint in the QS++-missing message
 5. [ ] Measure: core switcher row
 6. [ ] Requirements, design and README updated; plan removed

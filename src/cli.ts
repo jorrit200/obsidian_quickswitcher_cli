@@ -1,6 +1,6 @@
 import { parseArgs } from "node:util";
 import { IndexOutOfRangeError, ObsidianError, ObsidianUnavailableError, QspNotInstalledError } from "./errors.ts";
-import { DEFAULT_LIMIT, open, query, type Options, type Result } from "./index.ts";
+import { DEFAULT_LIMIT, open, query, SWITCHERS, type Options, type Result, type SwitcherKind } from "./index.ts";
 import type { TransportKind } from "./transport.ts";
 
 export const EXIT = { OK: 0, USAGE: 1, UNAVAILABLE: 2, QSP_NOT_INSTALLED: 3, INDEX_OUT_OF_RANGE: 4 } as const;
@@ -13,6 +13,8 @@ options:
   --vault <name>      vault name (required unless $QSP_VAULT is set)
   --json              JSON output
   --limit <n>         max results (default ${DEFAULT_LIMIT})
+  --switcher <s>      plus (Quick Switcher++) | core (Obsidian's Quick Switcher)
+                      (default $QSP_SWITCHER, else plus)
   --transport <t>     auto | socket | cli (default auto)
   -h, --help          show this help
 
@@ -54,6 +56,7 @@ export function parseCommand(args: string[]): Command {
         json: { type: "boolean" },
         limit: { type: "string" },
         transport: { type: "string" },
+        switcher: { type: "string" },
         help: { type: "boolean", short: "h" },
       },
     });
@@ -83,6 +86,12 @@ export function parseCommand(args: string[]): Command {
       throw new UsageError(`--transport must be one of ${TRANSPORTS.join(", ")}, got "${values.transport}"`);
     }
     opts.transport = values.transport as TransportKind;
+  }
+  if (values.switcher !== undefined) {
+    if (!SWITCHERS.includes(values.switcher as SwitcherKind)) {
+      throw new UsageError(`--switcher must be one of ${SWITCHERS.join(", ")}, got "${values.switcher}"`);
+    }
+    opts.switcher = values.switcher as SwitcherKind;
   }
   if (values.limit !== undefined) {
     if (isOpen) throw new UsageError("--limit only applies to listing results");
@@ -180,7 +189,10 @@ export async function main(args: string[], io: Io, lib: { query: typeof query; o
     const msg = e instanceof Error ? e.message : String(e);
     io.stderr(`qsp: ${msg}\n`);
     if (code === EXIT.QSP_NOT_INSTALLED) {
-      io.stderr("qsp: install and enable Quick Switcher++ (Settings → Community plugins), then try again\n");
+      io.stderr(
+        "qsp: install and enable Quick Switcher++ (Settings → Community plugins), " +
+          "or use Obsidian's own Quick Switcher with --switcher core or QSP_SWITCHER=core\n",
+      );
     }
     return code;
   }
