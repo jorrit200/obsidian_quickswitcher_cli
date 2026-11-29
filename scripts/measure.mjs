@@ -1,4 +1,4 @@
-// Measures the latency requirements (docs/REQUIREMENTS.md, NFR-1..3) against a running Obsidian.
+// Measures the latency requirements (docs/REQUIREMENTS.md, NFR-1..3) against a running Obsidian instance.
 // Usage: QSP_VAULT=<vault> npm run measure [-- --query <q>] [-- --json]
 import { execFileSync } from "node:child_process";
 import { parseArgs } from "node:util";

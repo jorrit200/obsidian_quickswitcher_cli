@@ -1,6 +1,6 @@
 # Requirements
 
-`qsp` runs [Quick Switcher++](https://github.com/darlal/obsidian-switcher-plus) (QS++, plugin id `darlal-switcher-plus`) queries against a running Obsidian from outside the app, and opens results. It ships as a CLI and as a Node library.
+`qsp` runs [Quick Switcher++](https://github.com/darlal/obsidian-switcher-plus) (QS++, plugin id `darlal-switcher-plus`) queries against a running Obsidian instance from outside the app, and opens results. It ships as a CLI and as a Node library.
 
 ## External constraints
 

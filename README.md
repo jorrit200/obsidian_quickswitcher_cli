@@ -1,6 +1,6 @@
 # obsidian-quickswitcher-cli (`qsp`)
 
-Run [Quick Switcher++](https://github.com/darlal/obsidian-switcher-plus) queries against a running [Obsidian](https://obsidian.md) from the terminal or from Node, and open the results. It uses Quick Switcher++'s own query syntax and ranking: `#` headings, `@` symbols, `>` commands, and so on.
+Run [Quick Switcher++](https://github.com/darlal/obsidian-switcher-plus) queries against a running [Obsidian](https://obsidian.md) instance from the terminal or from Node, and open the results. It uses Quick Switcher++'s own query syntax and ranking: `#` headings, `@` symbols, `>` commands, and so on.
 
 ```
 $ qsp --vault notes "#roadmap"
@@ -78,7 +78,7 @@ Errors: `RangeError` (no vault, invalid arguments), `ObsidianUnavailableError`, 
 
 ```
 npm test                              # type check + unit tests, no Obsidian needed (Node ≥22.18)
-QSP_VAULT=<vault> npm run measure     # latency against a running Obsidian
+QSP_VAULT=<vault> npm run measure     # latency against a running Obsidian instance
 ```
 
 Requirements: [docs/REQUIREMENTS.md](docs/REQUIREMENTS.md). Design: [docs/DESIGN.md](docs/DESIGN.md).

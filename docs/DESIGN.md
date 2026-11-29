@@ -1,6 +1,6 @@
 # Design
 
-Two parts: a **transport** that runs JavaScript inside the running Obsidian, and a **bridge**, the JavaScript that drives Quick Switcher++ there. The CLI (`src/cli.ts`) is a thin layer over the library (`src/index.ts`).
+Two parts: a **transport** that runs JavaScript inside a running Obsidian instance, and a **bridge**, the JavaScript that drives Quick Switcher++ there. The CLI (`src/cli.ts`) is a thin layer over the library (`src/index.ts`).
 
 ```
 qsp CLI ─┐

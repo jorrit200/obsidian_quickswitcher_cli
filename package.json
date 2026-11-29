@@ -1,7 +1,7 @@
 {
   "name": "obsidian-quickswitcher-cli",
   "version": "0.1.0",
-  "description": "Query and open Quick Switcher++ results in a running Obsidian, from the terminal or Node",
+  "description": "Query and open Quick Switcher++ results in a running Obsidian instance, from the terminal or Node",
   "type": "module",
   "license": "MIT",
   "bin": {
