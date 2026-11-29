@@ -55,6 +55,8 @@ test("parseCommand: usage errors", () => {
     ["--limit", "0", "x"],
     ["--limit", "abc", "x"],
     ["--transport", "http", "x"],
+    ["--switcher", "Core", "x"],
+    ["--switcher", "", "x"],
     ["--vault", "", "x"],
     ["open", "x", "-1"],
     ["open", "x", "y", "1.5"],
@@ -173,7 +175,8 @@ test("main exit codes: 1 usage, 2 unreachable/Obsidian error, 3 QS++ missing, 4 
     [[], ok, EXIT.USAGE, /missing <query>/],
     [["x"], failing(new ObsidianUnavailableError("Obsidian unreachable")), EXIT.UNAVAILABLE, /unreachable/],
     [["x"], failing(new ObsidianError("Obsidian: Vault not found.")), EXIT.UNAVAILABLE, /Vault not found/],
-    [["--json", "x"], failing(new QspNotInstalledError()), EXIT.QSP_NOT_INSTALLED, /not installed/],
+    [["--json", "x"], failing(new QspNotInstalledError()), EXIT.QSP_NOT_INSTALLED, /not installed[\s\S]*--switcher core or QSP_SWITCHER=core/],
+    [["x"], failing(new RangeError('$QSP_SWITCHER must be one of plus, core, got "x"')), EXIT.USAGE, /QSP_SWITCHER must be/],
     [["open", "x", "9"], failing(new IndexOutOfRangeError(9, 2)), EXIT.INDEX_OUT_OF_RANGE, /out of range/],
   ];
   for (const [args, lib, code, msg] of cases) {
@@ -207,4 +210,24 @@ test("main without --vault or $QSP_VAULT is a usage error before contacting Obsi
   } finally {
     if (saved !== undefined) process.env.QSP_VAULT = saved;
   }
+});
+
+test("parseCommand: --switcher for list and open; passed to the library", async () => {
+  assert.deepEqual(parseCommand(["--switcher", "core", "x"]), { kind: "query", query: "x", json: false, opts: { switcher: "core" } });
+  assert.deepEqual(parseCommand(["open", "--switcher", "plus", "x", "2"]), {
+    kind: "open",
+    query: "x",
+    index: 2,
+    json: false,
+    opts: { switcher: "plus" },
+  });
+  const seen: (string | undefined)[] = [];
+  const lib: Lib = {
+    query: async (_q, o) => (seen.push(o?.switcher), RESULTS),
+    open: async (_q, n = 0, o) => (seen.push(o?.switcher), RESULTS[n]!),
+  };
+  await main(["--switcher", "core", "x"], io().io, lib);
+  await main(["open", "--switcher", "core", "x"], io().io, lib);
+  await main(["x"], io().io, lib);
+  assert.deepEqual(seen, ["core", "core", undefined], "unset leaves the choice to the library ($QSP_SWITCHER)");
 });

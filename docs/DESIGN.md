@@ -1,10 +1,10 @@
 # Design
 
-Two parts: a **transport** that runs JavaScript inside a running Obsidian instance, and a **bridge**, the JavaScript that drives Quick Switcher++ there. The CLI (`src/cli.ts`) is a thin layer over the library (`src/index.ts`).
+Two parts: a **transport** that runs JavaScript inside a running Obsidian instance, and a **bridge**, the JavaScript that drives a switcher there: Quick Switcher++ (`plus`, default) or Obsidian's built-in Quick Switcher (`core`). The CLI (`src/cli.ts`) is a thin layer over the library (`src/index.ts`).
 
 ```
 qsp CLI ─┐
-         ├─ library: query/open ─ bridge code ─ transport ─▶ Obsidian (eval) ─▶ QS++ modal (hidden)
+         ├─ library: query/open ─ bridge code ─ transport ─▶ Obsidian (eval) ─▶ QS++ or core modal (hidden)
 caller ──┘
 ```
 
@@ -40,22 +40,31 @@ If the socket fails **after** the request was written (a timeout or reset), only
 
 ## Bridge (`src/bridge.ts`)
 
-QS++ has no API, so the bridge reuses its UI code without showing it:
+Neither switcher has an API, so the bridge reuses their UI code without showing it. Both use the core `QuickSwitcherModal` class (`app.internalPlugins.getPluginById("switcher").instance.QuickSwitcherModal`), which QS++ extends.
+
+### Getting a modal
+
+**`core`.** Construct the class directly: `new QuickSwitcherModal(app, switcherInstance.options)`. That needs no command and no interception, and it works even when the core Quick Switcher plugin is disabled. It's cached on `window.__obsidianQuickswitcherCli` and recreated if the class changes. QS++ isn't checked or touched.
+
+**`plus`:**
 
 1. **Check the plugin.** `app.plugins.plugins["darlal-switcher-plus"]` (enabled plugins). If it's missing, `app.plugins.manifests[...]` tells "installed but disabled" from "not installed".
 2. **Capture a hidden modal.** QS++ extends the core `QuickSwitcherModal`. The bridge temporarily replaces `QuickSwitcherModal.prototype.open` with a function that captures `this`, runs the command `darlal-switcher-plus:switcher-plus:open`, and restores `open` in `finally`. The modal is fully set up but never opened. `modal.exMode.onOpen()` initialises QS++'s session state.
 3. **Cache it.** The modal is stored on `window.__obsidianQuickswitcherCli` and reused until the QS++ plugin instance changes (plugin reloaded). Concurrent first calls share one creation promise.
-4. **Query.** Set `modal.inputEl.value`, call `modal.updateSuggestions()`, then `modal.exMode.debouncedGetSuggestions.run()` to flush headings mode's 250 ms debounce. Read `modal.chooser.values`.
+
+### Querying and opening (both switchers)
+
+1. **Query.** Set `modal.inputEl.value`, call `modal.updateSuggestions()`, then, for QS++, `modal.exMode.debouncedGetSuggestions.run()` to flush headings mode's 250 ms debounce. Read `modal.chooser.values`.
    - With no matches, the core switcher returns `[null]` (its "create note" placeholder), so falsy entries are filtered out.
    - QS++ can throw while rendering its own list (e.g. a recent file outside the vault). If new values were set anyway, the bridge continues. If the values are still the previous query's, it rethrows, so stale results are never returned.
-5. **Display text.** Each suggestion is rendered with `modal.renderSuggestion(v, div)` into a detached element, and `.suggestion-title` / `.suggestion-note` are read from it. That way titles match what QS++ shows.
-6. **Open.** In the same eval as the query: `modal.onChooseSuggestion(values[n], new KeyboardEvent("keydown", { key: "Enter" }))`. The index is checked against the full, unlimited list.
+2. **Display text.** Each suggestion is rendered with `modal.renderSuggestion(v, div)` into a detached element, and `.suggestion-title` / `.suggestion-note` are read from it. That way titles match what the switcher shows. One exception keeps both switchers' output alike: the core switcher titles a nested file `Folder/name`, so when a core title equals the file's path without its extension, it's split into `name` (title) and `Folder/` (note), as QS++ shows it.
+3. **Open.** In the same eval as the query: `modal.onChooseSuggestion(values[n], new KeyboardEvent("keydown", { key: "Enter" }))`. The index is checked against the full, unlimited list.
 
 ### Code injection
 
-The bridge is a template with `__ACTION__`, `__QUERY__`, `__INDEX__`, `__LIMIT__` and `__PLUGIN_ID__`. They're replaced in **one** regex pass, with a function replacer and `JSON.stringify` values. Query text therefore can't break out of its string, `$&` isn't expanded, and placeholder-like text in a query isn't substituted.
+The bridge is a template with `__ACTION__`, `__QUERY__`, `__INDEX__`, `__LIMIT__`, `__PLUGIN_ID__` and `__SWITCHER__`. They're replaced in **one** regex pass, with a function replacer and `JSON.stringify` values. Query text therefore can't break out of its string, `$&` isn't expanded, and placeholder-like text in a query isn't substituted.
 
-The modal's `<input>` strips newlines from the query, like typing in QS++ does. Every other character reaches QS++ verbatim.
+The modal's `<input>` strips newlines from the query, like typing in QS++ does. Every other character reaches the switcher verbatim.
 
 ## CLI (`src/cli.ts`, `src/bin.ts`)
 
@@ -63,9 +72,9 @@ The modal's `<input>` strips newlines from the query, like typing in QS++ does. 
 
 ## Tests
 
-`npm test` needs no Obsidian. `test/fake-obsidian.ts` runs the **real** bridge code in `node:vm` against a fake `app`, plugin and modal. The transport tests use a real Unix-socket server in a temp dir and a mocked `execFile`.
+`npm test` needs no Obsidian. `test/fake-obsidian.ts` runs the **real** bridge code in `node:vm` against a fake `app`, a fake core modal and a QS++ subclass of it. The transport tests use a real Unix-socket server in a temp dir and a mocked `execFile`.
 
 ## Constraints and risks
 
-- The socket protocol (Obsidian) and the modal internals (QS++) are undocumented. Obsidian changes are absorbed by the fallback. QS++ changes surface as errors.
+- The socket protocol (Obsidian) and the modal internals (QS++ and the core switcher) are undocumented. Obsidian changes are absorbed by the fallback. Modal changes surface as errors.
 - Only verified on Linux with Obsidian 1.15.1 and QS++ 6.2.0.

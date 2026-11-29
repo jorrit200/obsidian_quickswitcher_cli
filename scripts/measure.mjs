@@ -38,19 +38,25 @@ const results = [
     id: "NFR-1",
     name: "library query, socket, in-process",
     target: 10,
-    ...(await timeRuns(50, () => query(values.query, { transport: "socket", log: silent }))),
+    ...(await timeRuns(50, () => query(values.query, { transport: "socket", switcher: "plus", log: silent }))),
+  },
+  {
+    id: "NFR-1",
+    name: "library query, socket, in-process, core switcher",
+    target: 10,
+    ...(await timeRuns(50, () => query(values.query, { transport: "socket", switcher: "core", log: silent }))),
   },
   {
     id: "NFR-2",
     name: "CLI process, qsp --json <query>",
     target: 50,
-    ...(await timeRuns(20, () => execFileSync(process.execPath, [bin, "--json", values.query], { stdio: "ignore" }))),
+    ...(await timeRuns(20, () => execFileSync(process.execPath, [bin, "--json", "--switcher", "plus", values.query], { stdio: "ignore" }))),
   },
   {
     id: "NFR-3",
     name: "library query, obsidian command fallback",
     target: 300,
-    ...(await timeRuns(10, () => query(values.query, { transport: "cli", log: silent }))),
+    ...(await timeRuns(10, () => query(values.query, { transport: "cli", switcher: "plus", log: silent }))),
   },
 ];
 

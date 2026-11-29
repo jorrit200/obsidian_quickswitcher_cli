@@ -12,11 +12,16 @@ export type FakeOptions = {
   renderThrowsFor?: string;
 };
 
+/** The core switcher's settings, as `app.internalPlugins.getPluginById("switcher").instance.options`. */
+export const CORE_OPTIONS = { showExistingOnly: false, showAttachments: true, showAllFileTypes: false };
+
 export class FakeObsidian {
   readonly inputs: string[] = [];
   readonly chosen: { title: string; key: string }[] = [];
   commandRuns = 0;
   openCalls = 0;
+  /** Options passed to each directly constructed core modal (not QS++ modals). */
+  readonly coreConstructed: unknown[] = [];
   plugin: object | null;
   manifests: Record<string, object>;
   readonly context: vm.Context;
@@ -30,13 +35,13 @@ export class FakeObsidian {
     this.suggest = opts.suggest ?? (() => [null]);
     const fake = this;
 
+    // The core switcher's modal: no QS++ extras.
     class QuickSwitcherModal {
       inputEl = { value: "" };
       chooser: { values: FakeSuggestion[] } = { values: [] };
-      exMode = {
-        onOpen() {},
-        debouncedGetSuggestions: { run() {} },
-      };
+      constructor(_app?: unknown, options?: unknown) {
+        if (new.target === QuickSwitcherModal) fake.coreConstructed.push(options);
+      }
       open() {
         fake.openCalls++;
       }
@@ -66,6 +71,14 @@ export class FakeObsidian {
     }
     this.origOpen = QuickSwitcherModal.prototype.open;
 
+    // QS++ extends the core modal and adds its session state.
+    class SwitcherPlusModal extends QuickSwitcherModal {
+      exMode = {
+        onOpen() {},
+        debouncedGetSuggestions: { run() {} },
+      };
+    }
+
     class FakeElement {
       textContent = "";
       parts: Record<string, string> = {};
@@ -84,13 +97,13 @@ export class FakeObsidian {
         },
       },
       internalPlugins: {
-        getPluginById: (id: string) => (id === "switcher" ? { instance: { QuickSwitcherModal } } : null),
+        getPluginById: (id: string) => (id === "switcher" ? { instance: { QuickSwitcherModal, options: CORE_OPTIONS } } : null),
       },
       commands: {
         executeCommandById: async (id: string) => {
           if (id !== "darlal-switcher-plus:switcher-plus:open" || !fake.plugin) return false;
           fake.commandRuns++;
-          new QuickSwitcherModal().open();
+          new SwitcherPlusModal({}, {}).open();
           return true;
         },
       },
