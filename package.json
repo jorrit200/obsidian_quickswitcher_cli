@@ -1,0 +1,51 @@
+{
+  "name": "obsidian-quickswitcher-cli",
+  "version": "0.1.0",
+  "description": "Query and open Quick Switcher++ results in a running Obsidian, from the terminal or Node",
+  "type": "module",
+  "license": "MIT",
+  "bin": {
+    "qsp": "dist/bin.js"
+  },
+  "main": "dist/index.js",
+  "types": "dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    }
+  },
+  "files": [
+    "dist"
+  ],
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.json && chmod +x dist/bin.js",
+    "typecheck": "tsc -p tsconfig.test.json",
+    "test": "tsc -p tsconfig.test.json && node --test \"test/*.test.ts\"",
+    "prepare": "npm run build",
+    "prepublishOnly": "npm test",
+    "measure": "npm run build && node scripts/measure.mjs"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.11",
+    "typescript": "^7.0.2"
+  },
+  "author": "jorrit200",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/jorrit200/obsidian_quickswitcher_cli.git"
+  },
+  "homepage": "https://github.com/jorrit200/obsidian_quickswitcher_cli#readme",
+  "bugs": {
+    "url": "https://github.com/jorrit200/obsidian_quickswitcher_cli/issues"
+  },
+  "keywords": [
+    "obsidian",
+    "quick-switcher",
+    "quick-switcher-plus",
+    "cli"
+  ]
+}
