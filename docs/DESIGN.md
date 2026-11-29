@@ -16,7 +16,7 @@ Everything goes through Obsidian's built-in CLI command `eval code=<js>`, which 
 
 The `obsidian` command is a launcher that starts Electron (~200 ms) only to forward its arguments to the running app over a local socket. qsp talks to that socket directly (~2 ms).
 
-- Path: `$XDG_RUNTIME_DIR/.obsidian-cli.sock` on Linux, `~/.obsidian-cli.sock` on macOS, and the named pipe `\\.\pipe\obsidian-cli-<username>` on Windows. Override with `socketPath` / `$QSP_SOCKET`.
+- Path: `$XDG_RUNTIME_DIR/.obsidian-cli.sock` on Linux (the home directory if `XDG_RUNTIME_DIR` is unset), `~/.obsidian-cli.sock` on macOS, and the named pipe `\\.\pipe\obsidian-cli-<username>` on Windows. Override with `socketPath` / `$QSP_SOCKET`.
 - Request: one line, `JSON.stringify({ argv, tty: false, cwd }) + "\n"`, where `argv` is what the `obsidian` command would get, e.g. `["vault=<name>", "eval", "code=<js>"]`.
 - Response: the command's output, until the server closes the connection.
 
