@@ -20,6 +20,7 @@ qsp is useless in a vault without Quick Switcher++. The core switcher's matching
 - **Hidden core modal.** Construct the core switcher's `QuickSwitcherModal` directly: `new M(app, switcherPlugin.instance.options)`. This needs no command and no `prototype.open` override, and it works even when the core Quick Switcher plugin is disabled (verified on Obsidian 1.15.1). Cache it on `window.__obsidianQuickswitcherCli` under its own key, and recreate it if the class changes.
 - **Same query path.** Set `inputEl.value`, call `updateSuggestions()`, filter the `[null]` placeholder, render each suggestion into a detached element, and open with `onChooseSuggestion`. Only the QS++-specific calls (`exMode.onOpen()`, flushing the debounce) are skipped.
 - **Result shape unchanged.** `type` is the core suggestion type (`file`, `alias`, `unresolved`, `bookmark`), and `level` is always `null`. The type labels pass these through as they are.
+- **Same layout as QS++.** The core switcher puts a nested file's folder in its title (`Daily/2026-11-12`), while QS++ shows `2026-11-12` with `Daily/` as the note. When a core result's title is exactly the file's path without its extension, it's split the same way: the file name as the title, the folder plus `/` as the note. That way callers that display title and note (the CLI columns, launchers) look the same whichever switcher is used. Other titles stay as rendered.
 - **Bridge.** One payload with a `SWITCHER` placeholder, so injection safety and the stateless open stay shared.
 
 ## Requirements changes
