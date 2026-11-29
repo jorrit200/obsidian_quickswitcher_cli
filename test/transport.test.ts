@@ -36,7 +36,7 @@ async function fakeServer(handler: (req: any, conn: Socket) => void): Promise<{ 
 function opts(over: Partial<EvalOptions> = {}): EvalOptions & { logs: string[] } {
   const logs: string[] = [];
   return {
-    vault: "unbrain",
+    vault: "myvault",
     transport: "auto",
     socketPath: join(dir, "does-not-exist.sock"),
     timeoutMs: 2000,
@@ -93,7 +93,7 @@ test("evaluate over the socket: no fallback, no log", async () => {
     const exec = mockExec("=> from cli\n");
     const o = opts({ socketPath: path, execFile: exec });
     assert.equal(await evaluate("1+1", o), "ok");
-    assert.deepEqual(requests[0].argv, ["vault=unbrain", "eval", "code=1+1"]);
+    assert.deepEqual(requests[0].argv, ["vault=myvault", "eval", "code=1+1"]);
     assert.equal(exec.calls.length, 0);
     assert.deepEqual(o.logs, []);
   } finally {
@@ -105,7 +105,7 @@ test("missing socket falls back to `obsidian vault=… eval code=…` and logs i
   const exec = mockExec("=> from cli\n");
   const o = opts({ execFile: exec });
   assert.equal(await evaluate("x = '$&'", o), "from cli");
-  assert.deepEqual(exec.calls, [{ file: "obsidian", args: ["vault=unbrain", "eval", "code=x = '$&'"] }]);
+  assert.deepEqual(exec.calls, [{ file: "obsidian", args: ["vault=myvault", "eval", "code=x = '$&'"] }]);
   assert.equal(o.logs.length, 1);
   assert.match(o.logs[0]!, /^qsp: socket unavailable \(ENOENT .*does-not-exist\.sock\), falling back to obsidian CLI$/);
 });

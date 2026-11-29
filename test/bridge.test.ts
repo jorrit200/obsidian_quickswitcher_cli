@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { bridgeCode } from "../src/bridge.ts";
-import { FakeObsidian, fleetSuggestions } from "./fake-obsidian.ts";
+import { FakeObsidian, projectSuggestions } from "./fake-obsidian.ts";
 
 const NASTY = [
   `it's "quoted"`,
@@ -40,20 +40,20 @@ test("null placeholder is filtered: no matches is an empty list", async () => {
 });
 
 test("results carry index, type, title, note, path, level", async () => {
-  const fake = new FakeObsidian({ suggest: fleetSuggestions });
-  const out = JSON.parse(await fake.eval(bridgeCode({ action: "query", query: "#fleet", limit: 50 })));
+  const fake = new FakeObsidian({ suggest: projectSuggestions });
+  const out = JSON.parse(await fake.eval(bridgeCode({ action: "query", query: "#proj", limit: 50 })));
   assert.deepEqual(out.results, [
-    { index: 0, type: "file", title: "Fleeting", note: "Templates/", path: "Templates/Fleeting.md", level: null },
-    { index: 1, type: "headingsList", title: "fleeting notes", note: "", path: "Home.md", level: 1 },
-    { index: 2, type: "file", title: "sdfs", note: "Fleeting/", path: "Fleeting/sdfs.md", level: null },
+    { index: 0, type: "file", title: "Projects", note: "Templates/", path: "Templates/Projects.md", level: null },
+    { index: 1, type: "headingsList", title: "project status", note: "", path: "Main.md", level: 1 },
+    { index: 2, type: "file", title: "todo", note: "Projects/", path: "Projects/todo.md", level: null },
   ]);
 });
 
 test("a suggestion QS++ fails to render doesn't break the query", async () => {
-  const fake = new FakeObsidian({ suggest: fleetSuggestions, renderThrowsFor: "sdfs" });
-  const out = JSON.parse(await fake.eval(bridgeCode({ action: "query", query: "fleet", limit: 50 })));
+  const fake = new FakeObsidian({ suggest: projectSuggestions, renderThrowsFor: "todo" });
+  const out = JSON.parse(await fake.eval(bridgeCode({ action: "query", query: "proj", limit: 50 })));
   assert.equal(out.results.length, 3);
-  assert.deepEqual(out.results[2], { index: 2, type: "file", title: "sdfs", note: "", path: "Fleeting/sdfs.md", level: null });
+  assert.deepEqual(out.results[2], { index: 2, type: "file", title: "todo", note: "", path: "Projects/todo.md", level: null });
 });
 
 test("an error before suggestions are set propagates (no stale results)", async () => {
@@ -61,22 +61,22 @@ test("an error before suggestions are set propagates (no stale results)", async 
   const fake = new FakeObsidian({
     suggest: (input) => {
       if (fail) throw new Error("getSuggestions failed");
-      return fleetSuggestions(input);
+      return projectSuggestions(input);
     },
   });
-  await fake.eval(bridgeCode({ action: "query", query: "fleet", limit: 50 }));
+  await fake.eval(bridgeCode({ action: "query", query: "proj", limit: 50 }));
   fail = true;
-  await assert.rejects(fake.eval(bridgeCode({ action: "query", query: "fleet", limit: 50 })), /getSuggestions failed/);
+  await assert.rejects(fake.eval(bridgeCode({ action: "query", query: "proj", limit: 50 })), /getSuggestions failed/);
 });
 
 test("limit truncates results", async () => {
-  const fake = new FakeObsidian({ suggest: fleetSuggestions });
-  const out = JSON.parse(await fake.eval(bridgeCode({ action: "query", query: "fleet", limit: 2 })));
+  const fake = new FakeObsidian({ suggest: projectSuggestions });
+  const out = JSON.parse(await fake.eval(bridgeCode({ action: "query", query: "proj", limit: 2 })));
   assert.equal(out.results.length, 2);
 });
 
 test("modal is captured without showing it, cached, and open() is restored", async () => {
-  const fake = new FakeObsidian({ suggest: fleetSuggestions });
+  const fake = new FakeObsidian({ suggest: projectSuggestions });
   await fake.eval(bridgeCode({ action: "query", query: "a", limit: 50 }));
   await fake.eval(bridgeCode({ action: "query", query: "b", limit: 50 }));
   assert.equal(fake.commandRuns, 1, "command run once, modal reused");
@@ -103,17 +103,17 @@ test("QS++ missing or disabled is reported before anything else", async () => {
 });
 
 test("open re-runs the query and chooses result n in the same eval", async () => {
-  const fake = new FakeObsidian({ suggest: fleetSuggestions });
-  const out = JSON.parse(await fake.eval(bridgeCode({ action: "open", query: "#fleet", index: 1 })));
-  assert.equal(out.result.title, "fleeting notes");
+  const fake = new FakeObsidian({ suggest: projectSuggestions });
+  const out = JSON.parse(await fake.eval(bridgeCode({ action: "open", query: "#proj", index: 1 })));
+  assert.equal(out.result.title, "project status");
   assert.equal(out.result.index, 1);
-  assert.deepEqual(fake.inputs, ["#fleet"]);
-  assert.deepEqual(fake.chosen, [{ title: "fleeting notes", key: "Enter" }]);
+  assert.deepEqual(fake.inputs, ["#proj"]);
+  assert.deepEqual(fake.chosen, [{ title: "project status", key: "Enter" }]);
 });
 
 test("open out of range chooses nothing", async () => {
-  const fake = new FakeObsidian({ suggest: fleetSuggestions });
-  const out = JSON.parse(await fake.eval(bridgeCode({ action: "open", query: "#fleet", index: 3 })));
+  const fake = new FakeObsidian({ suggest: projectSuggestions });
+  const out = JSON.parse(await fake.eval(bridgeCode({ action: "open", query: "#proj", index: 3 })));
   assert.deepEqual(out, { error: "INDEX_OUT_OF_RANGE", index: 3, count: 3 });
   assert.deepEqual(fake.chosen, []);
 });

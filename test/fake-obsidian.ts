@@ -123,13 +123,13 @@ export class FakeObsidian {
   }
 }
 
-/** Some realistic suggestions, for a query containing "fleet". */
-export function fleetSuggestions(input: string): FakeSuggestion[] {
-  if (!input.toLowerCase().includes("fleet")) return [null];
+/** Some realistic suggestions, for a query containing "proj". */
+export function projectSuggestions(input: string): FakeSuggestion[] {
+  if (!input.toLowerCase().includes("proj")) return [null];
   return [
-    { type: "file", title: "Fleeting", note: "Templates/", path: "Templates/Fleeting.md" },
+    { type: "file", title: "Projects", note: "Templates/", path: "Templates/Projects.md" },
     null,
-    { type: "headingsList", title: "fleeting notes", path: "Home.md", level: 1 },
-    { type: "file", title: "sdfs", note: "Fleeting/", path: "Fleeting/sdfs.md" },
+    { type: "headingsList", title: "project status", path: "Main.md", level: 1 },
+    { type: "file", title: "todo", note: "Projects/", path: "Projects/todo.md" },
   ];
 }

@@ -9,7 +9,7 @@ import {
   query,
   type Options,
 } from "../src/index.ts";
-import { FakeObsidian, fleetSuggestions, type FakeOptions } from "./fake-obsidian.ts";
+import { FakeObsidian, projectSuggestions, type FakeOptions } from "./fake-obsidian.ts";
 
 /** Options whose transport is a fake Obsidian running the real bridge code. */
 function withFake(fakeOpts: FakeOptions = {}): { fake: FakeObsidian; opts: Options; vaults: string[] } {
@@ -29,8 +29,8 @@ function withFake(fakeOpts: FakeOptions = {}): { fake: FakeObsidian; opts: Optio
 }
 
 test("query returns results; zero matches is []", async () => {
-  const { opts } = withFake({ suggest: fleetSuggestions });
-  const results = await query("#fleet", opts);
+  const { opts } = withFake({ suggest: projectSuggestions });
+  const results = await query("#proj", opts);
   assert.equal(results.length, 3);
   assert.equal(results[1]!.level, 1);
   assert.deepEqual(await query("zzqxjv", opts), []);
@@ -64,26 +64,26 @@ test("QS++ not installed / disabled throws QspNotInstalledError", async () => {
 });
 
 test("open returns the opened result; out of range throws IndexOutOfRangeError", async () => {
-  const { opts, fake } = withFake({ suggest: fleetSuggestions });
-  const r = await open("#fleet", 2, opts);
-  assert.equal(r.title, "sdfs");
-  assert.deepEqual(fake.chosen.map((c) => c.title), ["sdfs"]);
-  await assert.rejects(open("#fleet", 3, opts), (e) => e instanceof IndexOutOfRangeError && e.count === 3);
+  const { opts, fake } = withFake({ suggest: projectSuggestions });
+  const r = await open("#proj", 2, opts);
+  assert.equal(r.title, "todo");
+  assert.deepEqual(fake.chosen.map((c) => c.title), ["todo"]);
+  await assert.rejects(open("#proj", 3, opts), (e) => e instanceof IndexOutOfRangeError && e.count === 3);
   await assert.rejects(open("zzqxjv", 0, opts), (e) => e instanceof IndexOutOfRangeError && /no results/.test(e.message));
   assert.equal(fake.chosen.length, 1);
 });
 
 test("open defaults to result 0", async () => {
-  const { opts } = withFake({ suggest: fleetSuggestions });
-  assert.equal((await open("fleet", undefined, opts)).title, "Fleeting");
+  const { opts } = withFake({ suggest: projectSuggestions });
+  assert.equal((await open("proj", undefined, opts)).title, "Projects");
 });
 
 test("limit is passed through and validated", async () => {
-  const { opts } = withFake({ suggest: fleetSuggestions });
-  assert.equal((await query("fleet", { ...opts, limit: 1 })).length, 1);
-  await assert.rejects(query("fleet", { ...opts, limit: 0 }), RangeError);
-  await assert.rejects(query("fleet", { ...opts, limit: 1.5 }), RangeError);
-  await assert.rejects(open("fleet", -1, opts), RangeError);
+  const { opts } = withFake({ suggest: projectSuggestions });
+  assert.equal((await query("proj", { ...opts, limit: 1 })).length, 1);
+  await assert.rejects(query("proj", { ...opts, limit: 0 }), RangeError);
+  await assert.rejects(query("proj", { ...opts, limit: 1.5 }), RangeError);
+  await assert.rejects(open("proj", -1, opts), RangeError);
 });
 
 test("garbage from Obsidian is an ObsidianError; transport errors propagate", async () => {
@@ -103,10 +103,10 @@ test("garbage from Obsidian is an ObsidianError; transport errors propagate", as
 });
 
 test("built-in transport: bogus socket path falls back to the CLI, logged via the log hook", async () => {
-  const fake = new FakeObsidian({ suggest: fleetSuggestions });
+  const fake = new FakeObsidian({ suggest: projectSuggestions });
   const logs: string[] = [];
   const calls: string[][] = [];
-  const results = await query("fleet", {
+  const results = await query("proj", {
     vault: "test-vault",
     socketPath: "/nonexistent/qsp-test.sock",
     log: (m) => logs.push(m),

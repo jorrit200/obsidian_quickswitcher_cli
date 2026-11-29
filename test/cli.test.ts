@@ -4,9 +4,9 @@ import { EXIT, formatOpened, formatResults, main, parseCommand, typeLabel, Usage
 import { IndexOutOfRangeError, ObsidianError, ObsidianUnavailableError, QspNotInstalledError, type Result } from "../src/index.ts";
 
 const RESULTS: Result[] = [
-  { index: 0, type: "file", title: "Fleeting", note: "Templates/", path: "Templates/Fleeting.md", level: null },
-  { index: 1, type: "headingsList", title: "fleeting notes", note: "", path: "Home.md", level: 1 },
-  { index: 2, type: "commandList", title: "QuickAdd: Fleeting", note: "", path: "", level: null },
+  { index: 0, type: "file", title: "Projects", note: "Templates/", path: "Templates/Projects.md", level: null },
+  { index: 1, type: "headingsList", title: "project status", note: "", path: "Main.md", level: 1 },
+  { index: 2, type: "commandList", title: "Workspaces: Manage", note: "", path: "", level: null },
 ];
 
 function io(color = false) {
@@ -24,7 +24,7 @@ const ok: Lib = {
 };
 
 test("parseCommand: list, open, n, options", () => {
-  assert.deepEqual(parseCommand(["#fleeting"]), { kind: "query", query: "#fleeting", json: false, opts: {} });
+  assert.deepEqual(parseCommand(["#projects"]), { kind: "query", query: "#projects", json: false, opts: {} });
   assert.deepEqual(parseCommand(["two", "words"]).kind === "query" && parseCommand(["two", "words"]), {
     kind: "query",
     query: "two words",
@@ -37,8 +37,8 @@ test("parseCommand: list, open, n, options", () => {
     json: true,
     opts: { vault: "v", limit: 5, transport: "cli" },
   });
-  assert.deepEqual(parseCommand(["open", "#fleeting", "1"]), { kind: "open", query: "#fleeting", index: 1, json: false, opts: {} });
-  assert.deepEqual(parseCommand(["open", "--json", "fleet"]), { kind: "open", query: "fleet", index: 0, json: true, opts: {} });
+  assert.deepEqual(parseCommand(["open", "#projects", "1"]), { kind: "open", query: "#projects", index: 1, json: false, opts: {} });
+  assert.deepEqual(parseCommand(["open", "--json", "proj"]), { kind: "open", query: "proj", index: 0, json: true, opts: {} });
   assert.deepEqual(parseCommand(["open", "note 2"]), { kind: "open", query: "note 2", index: 0, json: false, opts: {} });
   // `--` makes "open" a query, and lets queries start with "-".
   assert.deepEqual(parseCommand(["--", "open"]), { kind: "query", query: "open", json: false, opts: {} });
@@ -76,9 +76,9 @@ test("formatResults: aligned columns, heading level, note else path, no colour b
   assert.equal(
     formatResults(RESULTS),
     [
-      "0  file     Fleeting             Templates/",
-      "1  heading  fleeting notes (H1)  Home.md",
-      "2  command  QuickAdd: Fleeting",
+      "0  file     Projects             Templates/",
+      "1  heading  project status (H1)  Main.md",
+      "2  command  Workspaces: Manage",
       "",
     ].join("\n"),
   );
@@ -90,8 +90,8 @@ test("formatResults: aligned columns, heading level, note else path, no colour b
 test("formatResults pads wide indexes", () => {
   const many = Array.from({ length: 11 }, (_, i) => ({ ...RESULTS[0]!, index: i }));
   const lines = formatResults(many).trimEnd().split("\n");
-  assert.equal(lines[0], " 0  file  Fleeting  Templates/");
-  assert.equal(lines[10], "10  file  Fleeting  Templates/");
+  assert.equal(lines[0], " 0  file  Projects  Templates/");
+  assert.equal(lines[10], "10  file  Projects  Templates/");
 });
 
 test("formatResults caps the title column; long titles overflow without truncation", () => {
@@ -107,13 +107,13 @@ test("formatResults caps the title column; long titles overflow without truncati
 });
 
 test("formatOpened", () => {
-  assert.equal(formatOpened(RESULTS[1]!), "opened heading fleeting notes (H1)  Home.md\n");
-  assert.equal(formatOpened(RESULTS[2]!), "opened command QuickAdd: Fleeting\n");
+  assert.equal(formatOpened(RESULTS[1]!), "opened heading project status (H1)  Main.md\n");
+  assert.equal(formatOpened(RESULTS[2]!), "opened command Workspaces: Manage\n");
 });
 
 test("main: human output to stdout, exit 0", async () => {
   const { out, io: x } = io();
-  assert.equal(await main(["fleet"], x, ok), EXIT.OK);
+  assert.equal(await main(["proj"], x, ok), EXIT.OK);
   assert.equal(out.stdout, formatResults(RESULTS));
   assert.equal(out.stderr, "");
 });
@@ -127,7 +127,7 @@ test("main --json prints only parseable JSON on stdout; logs go to stderr", asyn
       return RESULTS;
     },
   };
-  assert.equal(await main(["--json", "fleet"], x, lib), EXIT.OK);
+  assert.equal(await main(["--json", "proj"], x, lib), EXIT.OK);
   assert.deepEqual(JSON.parse(out.stdout), RESULTS);
   assert.match(out.stderr, /falling back/);
 });
@@ -152,11 +152,11 @@ test("main open: passes query and n, prints the opened result", async () => {
     },
   };
   const { out, io: x } = io();
-  assert.equal(await main(["open", "--vault", "v", "#fleet", "1"], x, lib), EXIT.OK);
-  assert.deepEqual(seen, ["#fleet", 1, "v"]);
+  assert.equal(await main(["open", "--vault", "v", "#proj", "1"], x, lib), EXIT.OK);
+  assert.deepEqual(seen, ["#proj", 1, "v"]);
   assert.equal(out.stdout, formatOpened(RESULTS[1]!));
   const j = io();
-  assert.equal(await main(["open", "--json", "#fleet", "1"], j.io, lib), EXIT.OK);
+  assert.equal(await main(["open", "--json", "#proj", "1"], j.io, lib), EXIT.OK);
   assert.deepEqual(JSON.parse(j.out.stdout), RESULTS[1]);
 });
 
