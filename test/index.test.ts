@@ -19,6 +19,7 @@ function withFake(fakeOpts: FakeOptions = {}): { fake: FakeObsidian; opts: Optio
     fake,
     vaults,
     opts: {
+      vault: "test-vault",
       evaluate: async (code, ctx) => {
         vaults.push(ctx.vault);
         return fake.eval(code);
@@ -35,20 +36,23 @@ test("query returns results; zero matches is []", async () => {
   assert.deepEqual(await query("zzqxjv", opts), []);
 });
 
-test("vault: option, then $QSP_VAULT, then unbrain", async () => {
+test("vault: option, then $QSP_VAULT, otherwise an error", async () => {
   const { opts, vaults } = withFake();
+  const { vault: _, ...noVault } = opts;
   const saved = process.env.QSP_VAULT;
   try {
     delete process.env.QSP_VAULT;
-    await query("x", opts);
-    process.env.QSP_VAULT = "other";
-    await query("x", opts);
-    await query("x", { ...opts, vault: "explicit" });
+    await assert.rejects(query("x", noVault), (e) => e instanceof RangeError && /no vault/.test(e.message));
+    await assert.rejects(query("x", { ...noVault, vault: "" }), RangeError);
+    await assert.rejects(open("x", 0, noVault), RangeError);
+    process.env.QSP_VAULT = "from-env";
+    await query("x", noVault);
+    await query("x", { ...noVault, vault: "explicit" });
   } finally {
     if (saved === undefined) delete process.env.QSP_VAULT;
     else process.env.QSP_VAULT = saved;
   }
-  assert.deepEqual(vaults, ["unbrain", "other", "explicit"]);
+  assert.deepEqual(vaults, ["from-env", "explicit"]);
 });
 
 test("QS++ not installed / disabled throws QspNotInstalledError", async () => {
@@ -83,12 +87,13 @@ test("limit is passed through and validated", async () => {
 });
 
 test("garbage from Obsidian is an ObsidianError; transport errors propagate", async () => {
-  await assert.rejects(query("x", { evaluate: async () => "not json" }), ObsidianError);
-  await assert.rejects(query("x", { evaluate: async () => "null" }), ObsidianError);
-  await assert.rejects(query("x", { evaluate: async () => '{"ok":true}' }), ObsidianError);
-  await assert.rejects(query("x", { evaluate: async () => '{"error":"WEIRD","message":"m"}' }), /m/);
+  await assert.rejects(query("x", { vault: "test-vault", evaluate: async () => "not json" }), ObsidianError);
+  await assert.rejects(query("x", { vault: "test-vault", evaluate: async () => "null" }), ObsidianError);
+  await assert.rejects(query("x", { vault: "test-vault", evaluate: async () => '{"ok":true}' }), ObsidianError);
+  await assert.rejects(query("x", { vault: "test-vault", evaluate: async () => '{"error":"WEIRD","message":"m"}' }), /m/);
   await assert.rejects(
     query("x", {
+      vault: "test-vault",
       evaluate: async () => {
         throw new ObsidianUnavailableError("down");
       },
@@ -102,6 +107,7 @@ test("built-in transport: bogus socket path falls back to the CLI, logged via th
   const logs: string[] = [];
   const calls: string[][] = [];
   const results = await query("fleet", {
+    vault: "test-vault",
     socketPath: "/nonexistent/qsp-test.sock",
     log: (m) => logs.push(m),
     execFile: async (_file, args) => {

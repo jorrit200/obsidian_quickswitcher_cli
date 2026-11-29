@@ -1,6 +1,6 @@
 import { parseArgs } from "node:util";
 import { IndexOutOfRangeError, ObsidianError, ObsidianUnavailableError, QspNotInstalledError } from "./errors.ts";
-import { DEFAULT_LIMIT, DEFAULT_VAULT, open, query, type Options, type Result } from "./index.ts";
+import { DEFAULT_LIMIT, open, query, type Options, type Result } from "./index.ts";
 import type { TransportKind } from "./transport.ts";
 
 export const EXIT = { OK: 0, USAGE: 1, UNAVAILABLE: 2, QSP_NOT_INSTALLED: 3, INDEX_OUT_OF_RANGE: 4 } as const;
@@ -10,7 +10,7 @@ export const USAGE = `usage:
   qsp open [options] <query> [n]     open result n (default 0)
 
 options:
-  --vault <name>      vault name (default $QSP_VAULT or "${DEFAULT_VAULT}")
+  --vault <name>      vault name (required unless $QSP_VAULT is set)
   --json              JSON output
   --limit <n>         max results (default ${DEFAULT_LIMIT})
   --transport <t>     auto | socket | cli (default auto)

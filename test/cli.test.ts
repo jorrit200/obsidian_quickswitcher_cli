@@ -193,3 +193,18 @@ test("main --help prints usage to stdout", async () => {
   assert.equal(await main(["--help"], x, ok), EXIT.OK);
   assert.match(out.stdout, /qsp open \[options\] <query> \[n\]/);
 });
+
+test("main without --vault or $QSP_VAULT is a usage error before contacting Obsidian", async () => {
+  const saved = process.env.QSP_VAULT;
+  delete process.env.QSP_VAULT;
+  try {
+    for (const args of [["x"], ["open", "x"]]) {
+      const { out, io: x } = io();
+      assert.equal(await main(args, x), EXIT.USAGE, JSON.stringify(args));
+      assert.equal(out.stdout, "");
+      assert.match(out.stderr, /no vault configured.*--vault.*QSP_VAULT/);
+    }
+  } finally {
+    if (saved !== undefined) process.env.QSP_VAULT = saved;
+  }
+});

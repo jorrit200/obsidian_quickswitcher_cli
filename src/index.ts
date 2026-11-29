@@ -17,7 +17,7 @@ export type Result = {
 };
 
 export type Options = {
-  /** Vault name. Default: `$QSP_VAULT`, then "unbrain". */
+  /** Vault name. Default: `$QSP_VAULT`. Required: there is no implicit vault. */
   vault?: string;
   /** "auto" (socket, falling back to the `obsidian` command), "socket" or "cli". Default "auto". */
   transport?: TransportKind;
@@ -39,7 +39,6 @@ export type Options = {
   execFile?: ExecFile;
 };
 
-export const DEFAULT_VAULT = "unbrain";
 export const DEFAULT_LIMIT = 50;
 export const DEFAULT_TIMEOUT_MS = 10_000;
 
@@ -47,8 +46,18 @@ function isNonNegInt(n: unknown): n is number {
   return typeof n === "number" && Number.isInteger(n) && n >= 0;
 }
 
+/**
+ * The vault to target. Never left to Obsidian: without `vault=` it picks the vault containing
+ * the working directory (opening it if needed), else the active one.
+ */
+function resolveVault(opts: Options): string {
+  const vault = opts.vault || process.env.QSP_VAULT;
+  if (!vault) throw new RangeError("no vault configured: use --vault <name> (library: the vault option) or set $QSP_VAULT");
+  return vault;
+}
+
 async function run(req: BridgeRequest, opts: Options): Promise<unknown> {
-  const vault = opts.vault || process.env.QSP_VAULT || DEFAULT_VAULT;
+  const vault = resolveVault(opts);
   const idempotent = req.action === "query";
   const code = bridgeCode(req);
   const value = opts.evaluate
